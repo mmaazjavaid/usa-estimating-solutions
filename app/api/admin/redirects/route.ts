@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
 import { connectToDatabase } from '@/lib/db';
 import {
-  clearRedirectCache,
   flattenRedirectChains,
   loadAllRedirectRules,
   prepareRedirect,
+  revalidateRedirectRules,
   type RedirectInput,
 } from '@/lib/redirects-server';
 import { RedirectModel } from '@/models/Redirect';
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (prepared.value.enabled) {
       await flattenRedirectChains(prepared.value.source, prepared.value.destination);
     }
-    clearRedirectCache();
+    revalidateRedirectRules();
     return NextResponse.json({ data }, { status: 201 });
   } catch (err) {
     if ((err as { code?: number }).code === 11000) {

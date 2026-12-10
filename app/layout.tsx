@@ -6,12 +6,13 @@ import { PageGlowShell } from '@/components/ui/page-glow';
 import { getSiteUrl } from '@/lib/site-url';
 
 /**
- * CMS-driven header, footer, and pages read from MongoDB — must not be statically cached
- * (Vercel CDN / Full Route Cache) or new pages disappear from nav until redeploy.
- * SEO: each request still runs `generateMetadata` on the relevant route; crawlers receive
- * full HTML with canonical/meta from the database (same as typical SSR).
+ * Public pages are rendered once and served from cache (ISR) instead of on every request: the
+ * per-request rendering of every page (and every bot hit) is what exhausted the hosting CPU quota.
+ * Admin edits purge the cache immediately (`revalidatePublicSite` in `lib/cms-revalidate.ts`), so
+ * new pages and nav links still appear right away. This time-based refresh is only a backstop
+ * for data changed outside the admin (e.g. directly in MongoDB).
  */
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-serif' });

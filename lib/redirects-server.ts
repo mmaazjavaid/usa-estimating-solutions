@@ -1,33 +1,15 @@
+import { revalidatePath } from 'next/cache';
 import { connectToDatabase } from '@/lib/db';
+import { REDIRECT_RULES_PATH } from '@/lib/redirect-rules-cache';
 import { getSiteUrl } from '@/lib/site-url';
 import {
-  buildRedirectIndex,
   findRedirectLoop,
   isWildcardSource,
   normalizeRedirectDestination,
   normalizeRedirectSource,
-  type RedirectIndex,
   type RedirectRule,
 } from '@/lib/redirects';
 import { RedirectModel } from '@/models/Redirect';
-
-/**
- * How long a server instance reuses its copy of the redirect rules. Admin changes clear the cache
- * of the instance that handled the save; other instances (e.g. separate serverless functions on
- * Vercel) pick them up within this window.
- */
-const CACHE_TTL_MS = 30_000;
-/** After a failed load, wait this long before hitting the database again. */
-const ERROR_RETRY_MS = 10_000;
-/** Never hold a page request longer than this waiting on the database. */
-const LOAD_TIMEOUT_MS = 2_500;
-
-type Snapshot = { index: RedirectIndex; expiresAt: number };
-
-const globalCache = globalThis as typeof globalThis & {
-  redirectRulesCache?: { snapshot: Snapshot | null; loading: Promise<Snapshot> | null };
-};
-const cache = (globalCache.redirectRulesCache ??= { snapshot: null, loading: null });
 
 type LeanRedirect = {
   _id: { toString(): string };
@@ -56,57 +38,16 @@ export async function loadAllRedirectRules(): Promise<RedirectRule[]> {
   return docs.map(toRedirectRule);
 }
 
-async function loadSnapshot(): Promise<Snapshot> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Timed out loading redirects')), LOAD_TIMEOUT_MS);
-  });
-  try {
-    const rules = await Promise.race([loadAllRedirectRules(), timeout]);
-    return { index: buildRedirectIndex(rules), expiresAt: Date.now() + CACHE_TTL_MS };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
- * Cached redirect index for `proxy.ts`. Fails open: if the database is unreachable the site keeps
- * serving pages (using the last known rules, or none) instead of erroring or hanging.
+ * After any redirect rule changes: purge the cached rules route so `proxy.ts` picks up the new
+ * rules (within its 60s reuse window). Call from a route handler, never during render.
  */
-export async function getRedirectIndex(): Promise<RedirectIndex | null> {
-  const now = Date.now();
-  if (cache.snapshot && cache.snapshot.expiresAt > now) {
-    return cache.snapshot.index;
+export function revalidateRedirectRules(): void {
+  try {
+    revalidatePath(REDIRECT_RULES_PATH);
+  } catch (err) {
+    console.warn('[redirects] could not purge cached rules', err);
   }
-  if (!cache.loading) {
-    cache.loading = loadSnapshot()
-      .then((snapshot) => {
-        cache.snapshot = snapshot;
-        return snapshot;
-      })
-      .catch((err) => {
-        console.warn('[redirects] could not load rules', err);
-        const fallback: Snapshot = {
-          index: cache.snapshot?.index ?? buildRedirectIndex([]),
-          expiresAt: Date.now() + ERROR_RETRY_MS,
-        };
-        cache.snapshot = fallback;
-        return fallback;
-      })
-      .finally(() => {
-        cache.loading = null;
-      });
-  }
-  // Serve stale rules while a refresh is in flight; only the very first load waits.
-  if (cache.snapshot) {
-    return cache.snapshot.index;
-  }
-  return (await cache.loading).index;
-}
-
-/** Drop this instance's cached rules so the next request reloads them. */
-export function clearRedirectCache(): void {
-  cache.snapshot = null;
 }
 
 /** Count a redirect hit (best effort — never throws). */
@@ -176,7 +117,7 @@ export async function createAutoRedirectForMove(oldPath: string, newPath: string
       { upsert: true },
     );
     await flattenRedirectChains(from.value, to.value);
-    clearRedirectCache();
+    revalidateRedirectRules();
   } catch (err) {
     console.warn('[redirects] auto redirect failed', err);
   }

@@ -3,10 +3,10 @@ import { requireAdminApi } from '@/lib/admin-guard';
 import { connectToDatabase } from '@/lib/db';
 import { normalizeRedirectSource, parseRedirectImport, type RedirectRule } from '@/lib/redirects';
 import {
-  clearRedirectCache,
   flattenRedirectChains,
   loadAllRedirectRules,
   prepareRedirect,
+  revalidateRedirectRules,
 } from '@/lib/redirects-server';
 import { RedirectModel } from '@/models/Redirect';
 
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     }
   }
 
-  clearRedirectCache();
+  revalidateRedirectRules();
   return NextResponse.json({ created, updated, skipped, errors });
 }
 

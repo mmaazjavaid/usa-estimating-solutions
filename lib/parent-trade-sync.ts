@@ -1,6 +1,5 @@
 import { connectToDatabase } from '@/lib/db';
 import { PageModel } from '@/models/Page';
-import { revalidateAfterCmsPageChange } from '@/lib/cms-revalidate';
 import type { CmsPageSection } from '@/lib/cms-sections/types';
 
 type ParentTradeKey = 'interior' | 'exterior' | 'mep' | 'structural';
@@ -10,13 +9,6 @@ const PARENT_SLUG: Record<ParentTradeKey, string> = {
   exterior: 'exterior',
   mep: 'mep',
   structural: 'structural',
-};
-
-const PARENT_PATH: Record<ParentTradeKey, string> = {
-  interior: '/interior',
-  exterior: '/exterior',
-  mep: '/mep',
-  structural: '/structural',
 };
 
 function isParentTradeKey(v: unknown): v is ParentTradeKey {
@@ -52,7 +44,6 @@ async function removeChildFromParentTypes(parentKey: ParentTradeKey, paths: stri
   if (changed) {
     parent.sections = updatedSections as typeof parent.sections;
     await parent.save();
-    revalidateAfterCmsPageChange(PARENT_PATH[parentKey]);
   }
 }
 
@@ -103,10 +94,10 @@ async function upsertChildInParentTypes(
   if (changed) {
     parent.sections = updatedSections as typeof parent.sections;
     await parent.save();
-    revalidateAfterCmsPageChange(PARENT_PATH[parentKey]);
   }
 }
 
+/** Callers purge the public cache (`revalidatePublicSite`) once this resolves. */
 export async function syncChildTradeInParents(params: {
   childPath: string;
   /** When the page URL changed, include the prior path so parent `site_trade_lower` rows update correctly. */

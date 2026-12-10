@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
-import { revalidateAfterCmsPageChange } from '@/lib/cms-revalidate';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { PageModel } from '@/models/Page';
 import {
@@ -98,11 +98,6 @@ export async function PATCH(request: Request, { params }: Params) {
   const oldPath = String(existing.path ?? '');
   const newPath = String((data as { path?: string }).path ?? '');
 
-  revalidateAfterCmsPageChange(String(data.path ?? ''));
-  if (oldPath !== newPath) {
-    revalidateAfterCmsPageChange(oldPath);
-  }
-
   // A live page moved to a new URL: keep the old URL (and its search ranking) working.
   const wasLiveDynamicPage = existing.renderMode === 'dynamic' && existing.status !== 'unpublished';
   if (wasLiveDynamicPage && upd.renderMode === 'dynamic' && oldPath && newPath && oldPath !== newPath) {
@@ -110,17 +105,25 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   if (wasTrade || isTrade) {
-    void syncChildTradeInParents({
-      childPath: newPath,
-      previousChildPath: oldPath !== newPath ? oldPath : undefined,
-      childName: String(upd.name ?? ''),
-      childDescription: String(upd.parentTradeDescription ?? ''),
-      oldTradeLocation: String(ex.tradeLocation ?? 'independent'),
-      oldParentTrade: (ex.parentTrade as string | null) ?? null,
-      newTradeLocation: String(upd.tradeLocation ?? 'independent'),
-      newParentTrade: (upd.parentTrade as string | null) ?? null,
-    });
+    // Awaited so the parent trade page is updated before the cache purge below; otherwise a visit
+    // in between could cache the old parent listing. Best effort: the page itself is already saved.
+    try {
+      await syncChildTradeInParents({
+        childPath: newPath,
+        previousChildPath: oldPath !== newPath ? oldPath : undefined,
+        childName: String(upd.name ?? ''),
+        childDescription: String(upd.parentTradeDescription ?? ''),
+        oldTradeLocation: String(ex.tradeLocation ?? 'independent'),
+        oldParentTrade: (ex.parentTrade as string | null) ?? null,
+        newTradeLocation: String(upd.tradeLocation ?? 'independent'),
+        newParentTrade: (upd.parentTrade as string | null) ?? null,
+      });
+    } catch (err) {
+      console.error('[pages] parent trade sync failed', err);
+    }
   }
+
+  revalidatePublicSite();
 
   return NextResponse.json({ data });
 }
@@ -139,7 +142,7 @@ export async function DELETE(_: Request, { params }: Params) {
     return NextResponse.json({ message: 'Page not found.' }, { status: 404 });
   }
 
-  revalidateAfterCmsPageChange(String((data as { path?: string }).path ?? ''));
+  revalidatePublicSite();
 
   return NextResponse.json({ ok: true });
 }

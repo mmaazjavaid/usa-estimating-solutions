@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { ServiceModel } from '@/models/Service';
 
@@ -61,6 +62,10 @@ export async function POST() {
           error instanceof Error ? error.message : 'Unknown update failure',
       });
     }
+  }
+
+  if (updated > 0) {
+    revalidatePublicSite();
   }
 
   return NextResponse.json({

@@ -10,6 +10,13 @@ import { ServiceModel } from '@/models/Service';
 /** Bust via `revalidateTag` when CMS pages, contact, or footer services change. */
 export const CMS_SHELL_CACHE_TAG = 'cms-shell';
 
+/**
+ * Backstop refresh, matching the page cache in `app/layout.tsx`. Every page embeds this data, and
+ * Next refreshes a page as often as its shortest-lived data, so a shorter window here would make
+ * every page re-render that often. Admin edits purge it immediately via `CMS_SHELL_CACHE_TAG`.
+ */
+const SHELL_CACHE_REVALIDATE_SECONDS = 86400;
+
 export type HeaderNavBundle = {
   cmsServicesLinks: CmsNavLink[];
   cmsTradesLinks: CmsNavLink[];
@@ -106,7 +113,7 @@ async function loadHeaderNavBundle(): Promise<HeaderNavBundle> {
 
 const getHeaderNavBundleCached = unstable_cache(loadHeaderNavBundle, ['cms-header-nav-bundle-v1'], {
   tags: [CMS_SHELL_CACHE_TAG],
-  revalidate: 3600,
+  revalidate: SHELL_CACHE_REVALIDATE_SECONDS,
 });
 
 export async function getCachedHeaderNavBundle(): Promise<HeaderNavBundle> {
@@ -135,7 +142,7 @@ async function loadFooterShell(): Promise<FooterShell> {
 
 const getFooterShellCached = unstable_cache(loadFooterShell, ['cms-footer-shell-v1'], {
   tags: [CMS_SHELL_CACHE_TAG],
-  revalidate: 3600,
+  revalidate: SHELL_CACHE_REVALIDATE_SECONDS,
 });
 
 export async function getCachedFooterShell(): Promise<FooterShell> {

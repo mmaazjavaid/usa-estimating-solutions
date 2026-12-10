@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Types } from 'mongoose';
 import { requireAdminApi } from '@/lib/admin-guard';
-import { revalidateAfterBlogChange } from '@/lib/cms-revalidate';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { BlogModel } from '@/models/Blog';
 import { normalizeSlug } from '@/lib/blogs';
@@ -120,12 +120,11 @@ export async function PUT(request: Request, { params }: Params) {
     return NextResponse.json({ message: 'Blog not found.' }, { status: 404 });
   }
 
-  revalidateAfterBlogChange(String(data.slug));
+  revalidatePublicSite();
 
   // A published post moved to a new slug: keep the old URL (and its search ranking) working.
   const previousSlug = String(previous?.slug ?? '');
   if (previous && previous.status !== 'unpublished' && previousSlug && previousSlug !== String(data.slug)) {
-    revalidateAfterBlogChange(previousSlug);
     await createAutoRedirectForMove(`/blog/${previousSlug}`, `/blog/${data.slug}`);
   }
 
@@ -150,7 +149,7 @@ export async function DELETE(_: Request, { params }: Params) {
     return NextResponse.json({ message: 'Blog not found.' }, { status: 404 });
   }
 
-  revalidateAfterBlogChange(String((data as { slug?: string }).slug ?? ''));
+  revalidatePublicSite();
 
   return NextResponse.json({ ok: true });
 }

@@ -11,6 +11,11 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+/** Pages render on first visit and are then served from cache until an admin edit purges it. */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {

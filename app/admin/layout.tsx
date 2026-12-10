@@ -1,5 +1,8 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { LogoutButton } from '@/components/admin/logout-button';
+import { getAdminCookieName, verifyAdminToken } from '@/lib/auth';
 
 const adminNav = [
   { href: '/admin/contact', label: 'Manage Contact Data' },
@@ -10,7 +13,29 @@ const adminNav = [
   { href: '/admin/redirects', label: 'Redirects' },
 ];
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Second line of defense behind `proxy.ts`: if the proxy ever doesn't run (a hosting adapter that
+ * skips it, a matcher change), admin screens still require a valid session. Reading cookies also
+ * keeps admin pages out of the static page cache.
+ */
+async function hasAdminSession(): Promise<boolean> {
+  const token = (await cookies()).get(getAdminCookieName())?.value;
+  if (!token) {
+    return false;
+  }
+  try {
+    await verifyAdminToken(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  if (!(await hasAdminSession())) {
+    redirect('/login');
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="mx-auto flex max-w-7xl">

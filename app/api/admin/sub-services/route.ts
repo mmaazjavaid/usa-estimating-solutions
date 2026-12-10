@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { SubServiceModel } from '@/models/SubService';
 
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
     indexStatus: body.indexStatus ?? 'index',
     status: body.status ?? 'published',
   });
+
+  revalidatePublicSite();
 
   return NextResponse.json({ data }, { status: 201 });
 }

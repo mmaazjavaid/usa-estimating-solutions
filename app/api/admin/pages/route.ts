@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
 import { ensureBaseCmsRecords } from '@/lib/cms';
-import { revalidateAfterCmsPageChange } from '@/lib/cms-revalidate';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { PageModel } from '@/models/Page';
 import { validateNewDynamicPage } from '@/lib/admin-page-update';
@@ -36,20 +36,26 @@ export async function POST(request: Request) {
   const created = await PageModel.create(validated.doc);
   const data = created.toObject();
 
-  revalidateAfterCmsPageChange(String(data.path ?? ''));
-
   const isTradePage = (data as { placement?: string }).placement === 'trades';
   if (isTradePage && data.tradeLocation === 'under_trade') {
-    void syncChildTradeInParents({
-      childPath: String(data.path ?? ''),
-      childName: String(data.name ?? ''),
-      childDescription: String(data.parentTradeDescription ?? ''),
-      oldTradeLocation: 'independent',
-      oldParentTrade: null,
-      newTradeLocation: 'under_trade',
-      newParentTrade: (data.parentTrade as string | null) ?? null,
-    });
+    // Awaited so the parent trade page is updated before the cache purge below. Best effort: the
+    // new page itself is already saved.
+    try {
+      await syncChildTradeInParents({
+        childPath: String(data.path ?? ''),
+        childName: String(data.name ?? ''),
+        childDescription: String(data.parentTradeDescription ?? ''),
+        oldTradeLocation: 'independent',
+        oldParentTrade: null,
+        newTradeLocation: 'under_trade',
+        newParentTrade: (data.parentTrade as string | null) ?? null,
+      });
+    } catch (err) {
+      console.error('[pages] parent trade sync failed', err);
+    }
   }
+
+  revalidatePublicSite();
 
   return NextResponse.json({ data }, { status: 201 });
 }

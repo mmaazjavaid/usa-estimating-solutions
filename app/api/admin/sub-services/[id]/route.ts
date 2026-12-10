@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
+import { revalidatePublicSite } from '@/lib/cms-revalidate';
 import { connectToDatabase } from '@/lib/db';
 import { SubServiceModel } from '@/models/SubService';
 
@@ -46,6 +47,8 @@ export async function PATCH(request: Request, { params }: Params) {
     );
   }
 
+  revalidatePublicSite();
+
   return NextResponse.json({ data });
 }
 
@@ -65,6 +68,8 @@ export async function DELETE(_: Request, { params }: Params) {
       { status: 404 },
     );
   }
+
+  revalidatePublicSite();
 
   return NextResponse.json({ ok: true });
 }

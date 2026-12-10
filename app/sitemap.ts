@@ -7,11 +7,11 @@ import { BlogModel } from '@/models/Blog';
 import { getSiteUrl } from '@/lib/site-url';
 
 /**
- * The site renders CMS content from MongoDB, so the sitemap is generated on demand rather
- * than baked at build time — new published services, trades, sub-services, and blog posts
+ * The sitemap is built from CMS content in MongoDB and cached; admin edits purge it
+ * (`revalidatePublicSite`), so new published services, trades, sub-services, and blog posts
  * appear without a redeploy. Pages that are unpublished or marked `noindex` are excluded.
  */
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 const STATIC_PATHS = [
   '/',

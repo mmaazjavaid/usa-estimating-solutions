@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextFetchEvent, NextRequest } from 'next/server';
 import { getAdminCookieName, verifyAdminToken } from '@/lib/auth';
+import { getRedirectIndex } from '@/lib/redirect-rules-cache';
 import { buildRedirectUrl, matchRedirect } from '@/lib/redirects';
 
 /**
@@ -50,9 +51,9 @@ async function guardAdmin(request: NextRequest, pathname: string) {
 
 async function findRedirect(request: NextRequest, event: NextFetchEvent) {
   try {
-    // Loaded lazily so a database/config problem can never take the whole site down.
-    const { getRedirectIndex, recordRedirectHit } = await import('@/lib/redirects-server');
-    const index = await getRedirectIndex();
+    // Rules come from a cached JSON route, not MongoDB, so ordinary page requests never load the
+    // database driver here. Fails open: a lookup problem can never take the whole site down.
+    const index = await getRedirectIndex(request.nextUrl.origin);
     if (!index) return null;
 
     const match = matchRedirect(index, request.nextUrl.pathname);
@@ -61,11 +62,21 @@ async function findRedirect(request: NextRequest, event: NextFetchEvent) {
     const target = buildRedirectUrl(match.destination, request.url);
     if (target.href === request.nextUrl.href) return null;
 
-    event.waitUntil(recordRedirectHit(match.rule.id));
+    event.waitUntil(recordHit(match.rule.id));
     return NextResponse.redirect(target, match.rule.statusCode);
   } catch (err) {
     console.warn('[redirects] lookup failed', err);
     return null;
+  }
+}
+
+/** Hit counting needs the database; it's loaded lazily so only requests that redirect pay for it. */
+async function recordHit(ruleId: string): Promise<void> {
+  try {
+    const { recordRedirectHit } = await import('@/lib/redirects-server');
+    await recordRedirectHit(ruleId);
+  } catch (err) {
+    console.warn('[redirects] could not record hit', err);
   }
 }
 

@@ -77,7 +77,8 @@ export default function EditPagePage() {
       return '';
     }
     const base = formData.path.startsWith('/') ? formData.path : `/${formData.path}`;
-    return isDynamic ? `${base}?preview=1` : base;
+    // Dynamic pages open through draft mode so admins see the latest save, including unpublished drafts.
+    return isDynamic ? `/api/admin/preview?path=${encodeURIComponent(base)}` : base;
   }, [formData?.path, isDynamic]);
 
   useEffect(() => {

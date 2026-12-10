@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
+import { cookies, draftMode } from 'next/headers';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/layout/header';
@@ -25,14 +25,27 @@ import type { CmsPageSection } from '@/lib/cms-sections/types';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ preview?: string }>;
 };
 
+/** Pages render on first visit and are then served from cache until an admin edit purges it. */
+export function generateStaticParams() {
+  return [];
+}
+
 /**
+ * Draft preview for admins: `/api/admin/preview` turns on Next draft mode, which bypasses the page
+ * cache for that browser only. The admin session is still checked here, so the draft-mode cookie on
+ * its own never reveals unpublished pages. Normal visitors never reach `cookies()`, which keeps
+ * this route cacheable.
+ *
  * `cache()` keeps `cookies()` + JWT verify to a single execution per request — `generateMetadata`
  * and the page body would otherwise both run it.
  */
 const getAdminPreviewSession = cache(async (): Promise<boolean> => {
+  const { isEnabled } = await draftMode();
+  if (!isEnabled) {
+    return false;
+  }
   try {
     const jar = await cookies();
     const token = jar.get(getAdminCookieName())?.value;
@@ -46,13 +59,6 @@ const getAdminPreviewSession = cache(async (): Promise<boolean> => {
   }
 });
 
-async function adminDraftPreview(searchParams?: { preview?: string }) {
-  if (searchParams?.preview !== '1') {
-    return false;
-  }
-  return getAdminPreviewSession();
-}
-
 /**
  * Single Mongo read per request covering both `generateMetadata` and the page body.
  * We always read with `allowDraft: true` so we can derive the unpublished-404 decision locally
@@ -62,13 +68,9 @@ const loadSlugPage = cache(async (slug: string) => {
   return loadDynamicCmsPageBySlug(slug, { allowDraft: true });
 });
 
-export async function generateMetadata({
-  params,
-  searchParams,
-}: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const sp = searchParams ? await searchParams : undefined;
-  const preview = await adminDraftPreview(sp);
+  const preview = await getAdminPreviewSession();
   const cmsPage = await loadSlugPage(slug);
   const isPublished = !cmsPage || cmsPage.status !== 'unpublished';
   const visibleCmsPage = preview || isPublished ? cmsPage : null;
@@ -118,10 +120,9 @@ export async function generateMetadata({
   return {};
 }
 
-export default async function DynamicServicePage({ params, searchParams }: PageProps) {
+export default async function DynamicServicePage({ params }: PageProps) {
   const { slug } = await params;
-  const sp = searchParams ? await searchParams : undefined;
-  const preview = await adminDraftPreview(sp);
+  const preview = await getAdminPreviewSession();
   const cmsPage = await loadSlugPage(slug);
   const isPublished = !cmsPage || cmsPage.status !== 'unpublished';
   const visibleCmsPage = preview || isPublished ? cmsPage : null;
