@@ -106,8 +106,14 @@ let warnedUntrustedHost = false;
  * CMS redirects (returns `null`).
  *
  * @param origin Origin of the current request.
+ * @param waitUntil The request's `event.waitUntil`. Expired rules are refreshed in the background
+ *   while the stale copy is served; serverless platforms (Vercel) suspend the instance once the
+ *   response is sent, so an unregistered refresh stalls and times out on the next request.
  */
-export async function getRedirectIndex(origin: string): Promise<RedirectIndex | null> {
+export async function getRedirectIndex(
+  origin: string,
+  waitUntil: (promise: Promise<unknown>) => void,
+): Promise<RedirectIndex | null> {
   if (!trustedHostnames().has(hostnameOf(origin) ?? '')) {
     if (!warnedUntrustedHost) {
       warnedUntrustedHost = true;
@@ -141,6 +147,7 @@ export async function getRedirectIndex(origin: string): Promise<RedirectIndex | 
       .finally(() => {
         cache.loading = null;
       });
+    waitUntil(cache.loading);
   }
   // Serve stale rules while a refresh is in flight; only the very first load waits.
   if (cache.snapshot) {

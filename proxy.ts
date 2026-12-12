@@ -53,7 +53,7 @@ async function findRedirect(request: NextRequest, event: NextFetchEvent) {
   try {
     // Rules come from a cached JSON route, not MongoDB, so ordinary page requests never load the
     // database driver here. Fails open: a lookup problem can never take the whole site down.
-    const index = await getRedirectIndex(request.nextUrl.origin);
+    const index = await getRedirectIndex(request.nextUrl.origin, (p) => event.waitUntil(p));
     if (!index) return null;
 
     const match = matchRedirect(index, request.nextUrl.pathname);
