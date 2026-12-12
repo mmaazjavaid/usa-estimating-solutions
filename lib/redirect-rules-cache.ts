@@ -61,66 +61,58 @@ async function fetchRules(origin: string): Promise<RedirectRule[]> {
   return body.rules.filter(isRedirectRule);
 }
 
-function hostnameOf(value: string | undefined): string | null {
-  const raw = value?.trim();
-  if (!raw) return null;
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function toOrigin(value: string): string | null {
   try {
-    return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).hostname.toLowerCase();
+    return new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).origin;
   } catch {
-    return null;
+    return null; // Not a URL; the caller decides what that means.
   }
 }
+
+let warnedNoSiteUrl = false;
 
 /**
- * Host names that are known to serve this app: the configured site domain (and its `www.` twin),
- * the Vercel deployment / branch / production domains, and local development.
+ * Where to read the rules from. In production this is always the public site
+ * (`NEXT_PUBLIC_SITE_URL`), never the incoming request's host:
+ *  - the Host header is client-controlled, and a forged one could make the server load an
+ *    attacker's "rules" into this shared cache and redirect every visitor;
+ *  - platform-internal hosts, like Vercel's per-deployment URLs, sit behind a login page.
+ * Local development and `next start` on localhost read from themselves.
  */
-function trustedHostnames(): Set<string> {
-  const hosts = new Set(['localhost', '127.0.0.1', '[::1]']);
-  const configured = [
-    process.env.NEXT_PUBLIC_SITE_URL,
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
-    process.env.VERCEL_URL,
-    process.env.VERCEL_BRANCH_URL,
-  ];
-  for (const value of configured) {
-    const host = hostnameOf(value);
-    if (!host) continue;
-    const apex = host.replace(/^www\./, '');
-    hosts.add(apex);
-    hosts.add(`www.${apex}`);
+function rulesOrigin(requestOrigin: string): string | null {
+  const local = toOrigin(requestOrigin);
+  if (local && LOCAL_HOSTNAMES.has(new URL(local).hostname)) {
+    return local;
   }
-  return hosts;
+  const site = toOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() ?? '');
+  if (site) {
+    return site;
+  }
+  if (!warnedNoSiteUrl) {
+    warnedNoSiteUrl = true;
+    console.warn('[redirects] NEXT_PUBLIC_SITE_URL is missing or invalid; CMS redirects are disabled');
+  }
+  return null;
 }
-
-let warnedUntrustedHost = false;
 
 /**
  * Cached redirect index. Fails open: if the rules can't be loaded the site keeps serving pages
- * (using the last known rules, or none) instead of erroring or hanging.
+ * (using the last known rules, or none) instead of erroring or hanging. Returns `null` when no
+ * rules source is configured (see `rulesOrigin`).
  *
- * Rules are fetched from the request's own origin (so previews and local dev read their own
- * rules), but only when its host is one this app is known to run on. The Host header is
- * client-controlled; trusting it blindly would let a forged Host make the server load an
- * attacker's "rules" into this shared cache and redirect every visitor. Unknown hosts get no
- * CMS redirects (returns `null`).
- *
- * @param origin Origin of the current request.
+ * @param requestOrigin Origin of the current request.
  * @param waitUntil The request's `event.waitUntil`. Expired rules are refreshed in the background
  *   while the stale copy is served; serverless platforms (Vercel) suspend the instance once the
  *   response is sent, so an unregistered refresh stalls and times out on the next request.
  */
 export async function getRedirectIndex(
-  origin: string,
+  requestOrigin: string,
   waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<RedirectIndex | null> {
-  if (!trustedHostnames().has(hostnameOf(origin) ?? '')) {
-    if (!warnedUntrustedHost) {
-      warnedUntrustedHost = true;
-      console.warn(
-        `[redirects] skipping CMS redirects for untrusted host ${origin}; set NEXT_PUBLIC_SITE_URL to the site's domain`,
-      );
-    }
+  const origin = rulesOrigin(requestOrigin);
+  if (!origin) {
     return null;
   }
 
