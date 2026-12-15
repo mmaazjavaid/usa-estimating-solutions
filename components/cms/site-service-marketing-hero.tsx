@@ -107,6 +107,12 @@ export function SiteServiceMarketingHero({
   /** Tall right column (cost + floating cards, or any floating-cards visual) — show full intro and top-align columns. */
   const relaxIntroClamp = layout === 'cost' || rightVisual === 'floating_cards';
 
+  /**
+   * No right visual (e.g. legal pages): there is nothing to reserve height for, and justifying a
+   * short intro stretches its first line into wide word gaps.
+   */
+  const textOnly = rightVisual === 'none';
+
   const rightColumn = () => {
     if (rightVisual === 'image' && imageSrc) {
       return (
@@ -198,7 +204,10 @@ export function SiteServiceMarketingHero({
       className={cn(
         layout === 'cost'
           ? 'max-w-xl text-base leading-relaxed text-gray-400 md:text-lg'
-          : 'max-w-xl text-justify text-sm leading-relaxed text-[#d9d9d9]/70 md:text-base',
+          : cn(
+              'max-w-xl text-sm leading-relaxed text-[#d9d9d9]/70 md:text-base',
+              textOnly ? 'text-left' : 'text-justify',
+            ),
         relaxIntroClamp
           ? 'min-w-0 max-w-full break-words text-balance'
           : cmsClampClassNames(CMS_HERO_SUBTITLE_LINES),
@@ -251,7 +260,10 @@ export function SiteServiceMarketingHero({
         className={
           layout === 'marketing_split_centered'
             ? 'px-6 pb-5 pt-6 md:px-12 md:pb-6 lg:px-20'
-            : 'relative min-h-[320px] overflow-hidden px-6 pb-5 pt-4 sm:min-h-[360px] md:px-12 md:pb-6 lg:min-h-[400px] lg:px-20'
+            : cn(
+                'relative overflow-hidden px-6 pb-5 pt-4 md:px-12 md:pb-6 lg:px-20',
+                !textOnly && 'min-h-[320px] sm:min-h-[360px] lg:min-h-[400px]',
+              )
         }
       >
         {breadcrumb}
