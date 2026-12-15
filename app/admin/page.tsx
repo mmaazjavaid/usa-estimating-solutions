@@ -12,6 +12,11 @@ const cards = [
     description: 'Edit SEO metadata, index status, and publication state.',
   },
   {
+    title: 'Legal Pages',
+    href: '/admin/legal',
+    description: 'Edit the Privacy Policy and Terms & Conditions linked in the footer.',
+  },
+  {
     title: 'Services',
     href: '/admin/services',
     description: 'Create and manage services displayed on your site.',

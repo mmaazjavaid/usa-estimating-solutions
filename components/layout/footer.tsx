@@ -1,6 +1,10 @@
 import Link from "next/link"
 import { USALogo } from "@/components/common/usa-logo"
 import { getCachedFooterShell } from "@/lib/cms-shell-cache"
+import {
+  PRIVACY_POLICY_PATH,
+  TERMS_AND_CONDITIONS_PATH,
+} from "@/lib/cms-legal-pages-seed"
 
 const mainLinks = [
   { number: "01", label: "Home", href: "/" },
@@ -15,6 +19,11 @@ const mainLinks = [
 const sideLinks = [
   { label: "Contact", href: "/contact" },
   { label: "Get a Quote", href: "/contact" },
+]
+
+const legalLinks = [
+  { label: "Privacy Policy", href: PRIVACY_POLICY_PATH },
+  { label: "Terms & Conditions", href: TERMS_AND_CONDITIONS_PATH },
 ]
 
 export async function Footer() {
@@ -127,11 +136,22 @@ export async function Footer() {
 
       {/* Bottom Bar */}
       <div className="border-t border-border">
-        <div className="mx-auto max-w-7xl px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground italic">
             All rights reserved.{" "}
             <span className="not-italic font-medium text-foreground">KloudEdge Design Studio.</span>
           </p>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+            {legalLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>

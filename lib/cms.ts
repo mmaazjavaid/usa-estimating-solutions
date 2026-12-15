@@ -18,6 +18,7 @@ import {
   TRADES_DYNAMIC_PAGE_SEEDS,
   TRADES_SECTIONS_SCHEMA_VERSION,
 } from '@/lib/cms-trades-pages-seed';
+import { LEGAL_PAGE_SEEDS } from '@/lib/cms-legal-pages-seed';
 import { migrateLegacyTradesUrlsToRoot } from '@/lib/migrate-trades-urls-to-root';
 import { migrateRenamedPageSlugs } from '@/lib/migrate-renamed-page-slugs';
 import { connectToDatabase } from '@/lib/db';
@@ -220,6 +221,28 @@ async function runCmsBootstrap() {
         },
       );
     }
+  }
+
+  // Insert-only: once a legal page exists (even if renamed, unpublished or edited), the admin owns it.
+  for (const def of LEGAL_PAGE_SEEDS) {
+    await PageModel.updateOne(
+      { $or: [{ slug: def.slug }, { path: def.path }] },
+      {
+        $setOnInsert: {
+          name: def.name,
+          slug: def.slug,
+          path: def.path,
+          renderMode: 'dynamic',
+          placement: 'none',
+          status: 'published',
+          indexStatus: 'index',
+          metaTitle: def.metaTitle,
+          metaDescription: def.metaDescription,
+          sections: def.sections,
+        },
+      },
+      { upsert: true },
+    );
   }
 
   for (const service of DEFAULT_SERVICES) {

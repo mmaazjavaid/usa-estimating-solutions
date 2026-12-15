@@ -7,6 +7,7 @@ import { getAdminCookieName, verifyAdminToken } from '@/lib/auth';
 const adminNav = [
   { href: '/admin/contact', label: 'Manage Contact Data' },
   { href: '/admin/pages', label: 'Pages' },
+  { href: '/admin/legal', label: 'Legal Pages' },
   { href: '/admin/services', label: 'Services' },
   { href: '/admin/sub-services', label: 'Sub-Services' },
   { href: '/admin/blogs', label: 'Blogs' },
