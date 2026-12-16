@@ -18,7 +18,8 @@ import {
   TRADES_DYNAMIC_PAGE_SEEDS,
   TRADES_SECTIONS_SCHEMA_VERSION,
 } from '@/lib/cms-trades-pages-seed';
-import { LEGAL_PAGE_SEEDS } from '@/lib/cms-legal-pages-seed';
+import { LEGAL_CONTENT_VERSION, LEGAL_PAGE_SEEDS } from '@/lib/cms-legal-pages-seed';
+import { migrateLegalPagesContent } from '@/lib/migrate-legal-pages-content';
 import { migrateLegacyTradesUrlsToRoot } from '@/lib/migrate-trades-urls-to-root';
 import { migrateRenamedPageSlugs } from '@/lib/migrate-renamed-page-slugs';
 import { connectToDatabase } from '@/lib/db';
@@ -239,11 +240,13 @@ async function runCmsBootstrap() {
           metaTitle: def.metaTitle,
           metaDescription: def.metaDescription,
           sections: def.sections,
+          legalContentVersion: LEGAL_CONTENT_VERSION,
         },
       },
       { upsert: true },
     );
   }
+  await migrateLegalPagesContent();
 
   for (const service of DEFAULT_SERVICES) {
     await ServiceModel.updateOne(

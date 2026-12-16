@@ -1,5 +1,6 @@
 import type { CmsPageSection } from '@/lib/cms-sections/types';
 import { DEFAULT_CONTACT } from '@/lib/cms-defaults';
+import { PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/legal-paths';
 
 /**
  * Privacy Policy and Terms & Conditions are ordinary dynamic CMS pages: bootstrap inserts them once
@@ -15,12 +16,15 @@ export type LegalPageSeedDef = {
   sections: CmsPageSection[];
 };
 
-export const PRIVACY_POLICY_PATH = '/privacy-policy';
-export const TERMS_AND_CONDITIONS_PATH = '/terms-and-conditions';
 
 const EMAIL = DEFAULT_CONTACT.emails[0];
 const PHONE = DEFAULT_CONTACT.phones[0];
-const ADDRESS = DEFAULT_CONTACT.address;
+/** Business address shown in the legal pages (differs from the footer/contact address in Contact Data). */
+export const LEGAL_ADDRESS = '30 N Gould St Ste R, Sheridan, WY';
+/** Address the legal pages were first seeded with; replaced in live pages by `LEGAL_CONTENT_VERSION` 1. */
+export const LEGACY_LEGAL_ADDRESS = 'Brooklyn, NY 11222, USA';
+/** Bump with a matching migration in `migrateLegalPagesContent` when seeded legal copy must change in place. */
+export const LEGAL_CONTENT_VERSION = 1;
 const LAST_UPDATED = 'December 15, 2026';
 
 /** Headline is plain text: the hero alternates gradient colour on every second word. */
@@ -50,7 +54,7 @@ function bodySection(key: string, html: string): CmsPageSection {
   };
 }
 
-const contactBlock = `<p><strong>USA Estimating Solutions</strong><br>${ADDRESS}<br>Email: <a href="mailto:${EMAIL}">${EMAIL}</a><br>Phone: ${PHONE}</p>`;
+const contactBlock = `<p><strong>USA Estimating Solutions</strong><br>${LEGAL_ADDRESS}<br>Email: <a href="mailto:${EMAIL}">${EMAIL}</a><br>Phone: ${PHONE}</p>`;
 
 const PRIVACY_POLICY_HTML = `
 <p><em>Last updated: ${LAST_UPDATED}</em></p>

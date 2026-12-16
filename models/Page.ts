@@ -48,6 +48,8 @@ const pageSchema = new Schema(
     serviceMarketingSectionsVersion: { type: Number, required: false },
     /** Trade CMS pages (`/{segment}`) section schema version. */
     tradesSectionsVersion: { type: Number, required: false },
+    /** Privacy Policy / Terms pages: last in-place copy fix applied (`migrateLegalPagesContent`). */
+    legalContentVersion: { type: Number, required: false },
     /** 'independent' = shown in nav; 'under_trade' = nested under a parent trade's types section. */
     tradeLocation: {
       type: String,

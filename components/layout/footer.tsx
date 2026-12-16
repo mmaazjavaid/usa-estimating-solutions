@@ -4,7 +4,7 @@ import { getCachedFooterShell } from "@/lib/cms-shell-cache"
 import {
   PRIVACY_POLICY_PATH,
   TERMS_AND_CONDITIONS_PATH,
-} from "@/lib/cms-legal-pages-seed"
+} from "@/lib/legal-paths"
 
 const mainLinks = [
   { number: "01", label: "Home", href: "/" },
