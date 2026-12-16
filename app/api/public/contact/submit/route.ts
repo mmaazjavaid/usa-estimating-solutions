@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server"
 import nodemailer from "nodemailer"
 import { getContactData } from "@/lib/cms"
-import {
-  SMS_CONSENT_FIELD,
-  SMS_CONSENT_TEXT,
-  SMS_CONSENT_VALUE,
-} from "@/lib/sms-consent"
+import { SMS_DISCLOSURE_TEXT } from "@/lib/sms-consent"
 
 export const runtime = "nodejs"
 
@@ -45,11 +41,11 @@ export async function POST(request: Request) {
     const phone = asString(formData.get("phone"))
     const projectType = asString(formData.get("projectType"))
     const details = asString(formData.get("details"))
-    // Optional opt-in: anything other than the exact checked value counts as "no consent".
-    const smsConsent =
-      asString(formData.get(SMS_CONSENT_FIELD)) === SMS_CONSENT_VALUE
+    // Phone is optional. Per the disclosure shown below the form, submitting with a phone number
+    // is the SMS consent; without one there is no consent.
+    const smsConsent = phone !== ""
 
-    if (!name || !email || !phone || !projectType || !details) {
+    if (!name || !email || !projectType || !details) {
       return NextResponse.json(
         { error: "Please fill all required fields." },
         { status: 400 }
@@ -99,10 +95,10 @@ export async function POST(request: Request) {
       "",
       `Name: ${name}`,
       `Email: ${email}`,
-      `Phone: ${phone}`,
+      `Phone: ${phone || "Not provided"}`,
       `Project Type: ${projectType}`,
-      `SMS Consent: ${smsConsent ? "Yes" : "No"}`,
-      ...(smsConsent ? [`SMS Consent Text: ${SMS_CONSENT_TEXT}`] : []),
+      `SMS Consent: ${smsConsent ? "Yes (phone number provided)" : "No (no phone number)"}`,
+      ...(smsConsent ? [`SMS Disclosure Shown: ${SMS_DISCLOSURE_TEXT}`] : []),
       "",
       "Details:",
       details,
@@ -142,12 +138,12 @@ export async function POST(request: Request) {
         <p><strong>Submitted At:</strong> ${escapeHtml(submittedAt)}</p>
         <p><strong>Name:</strong> ${escapeHtml(name)}</p>
         <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-        <p><strong>Phone:</strong> ${escapeHtml(phone)}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(phone || "Not provided")}</p>
         <p><strong>Project Type:</strong> ${escapeHtml(projectType)}</p>
-        <p><strong>SMS Consent:</strong> ${smsConsent ? "Yes" : "No"}</p>
+        <p><strong>SMS Consent:</strong> ${smsConsent ? "Yes (phone number provided)" : "No (no phone number)"}</p>
         ${
           smsConsent
-            ? `<p><strong>SMS Consent Text:</strong> ${escapeHtml(SMS_CONSENT_TEXT)}</p>`
+            ? `<p><strong>SMS Disclosure Shown:</strong> ${escapeHtml(SMS_DISCLOSURE_TEXT)}</p>`
             : ""
         }
         <p><strong>Details:</strong></p>

@@ -7,9 +7,8 @@ import {
   TERMS_AND_CONDITIONS_PATH,
 } from "@/lib/legal-paths"
 import {
-  SMS_CONSENT_FIELD,
-  SMS_CONSENT_TEXT,
-  SMS_CONSENT_VALUE,
+  SMS_DISCLOSURE_AFTER_LINKS,
+  SMS_DISCLOSURE_BEFORE_LINKS,
 } from "@/lib/sms-consent"
 
 type SubmitState = "idle" | "submitting" | "success" | "error"
@@ -20,8 +19,6 @@ const initialForm = {
   phone: "",
   projectType: "",
   details: "",
-  /** Optional SMS opt-in: never pre-checked and never required to submit. */
-  smsConsent: false,
 }
 
 export function ContactQuoteForm() {
@@ -43,9 +40,6 @@ export function ContactQuoteForm() {
       formData.set("phone", form.phone)
       formData.set("projectType", form.projectType)
       formData.set("details", form.details)
-      if (form.smsConsent) {
-        formData.set(SMS_CONSENT_FIELD, SMS_CONSENT_VALUE)
-      }
 
       for (const file of files) {
         formData.append("projectFiles", file)
@@ -100,11 +94,10 @@ export function ContactQuoteForm() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field
-          label="Phone"
+          label="Phone (optional)"
           name="phone"
           type="tel"
           value={form.phone}
-          required
           onChange={(value) => setForm((prev) => ({ ...prev, phone: value }))}
         />
         <Field
@@ -116,44 +109,6 @@ export function ContactQuoteForm() {
             setForm((prev) => ({ ...prev, projectType: value }))
           }
         />
-      </div>
-
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-        <div className="flex items-start gap-3">
-          <input
-            id={SMS_CONSENT_FIELD}
-            name={SMS_CONSENT_FIELD}
-            type="checkbox"
-            checked={form.smsConsent}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, smsConsent: event.target.checked }))
-            }
-            className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-white"
-          />
-          <label
-            htmlFor={SMS_CONSENT_FIELD}
-            className="cursor-pointer text-xs leading-relaxed text-[#d9d9d9]/80 md:text-sm"
-          >
-            {SMS_CONSENT_TEXT} <span className="text-[#d9d9d9]/50">(Optional)</span>
-          </label>
-        </div>
-        <p className="mt-3 pl-7 text-xs text-[#d9d9d9]/70">
-          <Link
-            href={TERMS_AND_CONDITIONS_PATH}
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white"
-          >
-            Terms &amp; Conditions
-          </Link>
-          <span className="mx-2">|</span>
-          <Link
-            href={PRIVACY_POLICY_PATH}
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white"
-          >
-            Privacy Policy
-          </Link>
-        </p>
       </div>
 
       <div>
@@ -215,6 +170,27 @@ export function ContactQuoteForm() {
           {message}
         </p>
       ) : null}
+
+      {/* SMS disclosure: wording required by the SMS provider (10DLC). Keep it verbatim. */}
+      <p className="text-xs leading-relaxed text-[#d9d9d9]/70">
+        {SMS_DISCLOSURE_BEFORE_LINKS}{" "}
+        <Link
+          href={PRIVACY_POLICY_PATH}
+          target="_blank"
+          className="underline underline-offset-2 hover:text-white"
+        >
+          Privacy Policy
+        </Link>{" "}
+        &amp;{" "}
+        <Link
+          href={TERMS_AND_CONDITIONS_PATH}
+          target="_blank"
+          className="underline underline-offset-2 hover:text-white"
+        >
+          Terms
+        </Link>
+        . {SMS_DISCLOSURE_AFTER_LINKS}
+      </p>
     </form>
   )
 }

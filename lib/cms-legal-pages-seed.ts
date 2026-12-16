@@ -23,9 +23,14 @@ const PHONE = DEFAULT_CONTACT.phones[0];
 export const LEGAL_ADDRESS = '30 N Gould St Ste R, Sheridan, WY';
 /** Address the legal pages were first seeded with; replaced in live pages by `LEGAL_CONTENT_VERSION` 1. */
 export const LEGACY_LEGAL_ADDRESS = 'Brooklyn, NY 11222, USA';
-/** Bump with a matching migration in `migrateLegalPagesContent` when seeded legal copy must change in place. */
-export const LEGAL_CONTENT_VERSION = 1;
-const LAST_UPDATED = 'December 15, 2026';
+/**
+ * Bump with a matching step in `migrateLegalPagesContent` when seeded legal copy must change in place.
+ * v1: address change. v2: SMS messaging sections (+ "Last updated" date).
+ */
+export const LEGAL_CONTENT_VERSION = 2;
+/** "Last updated" date the pages were first seeded with; replaced in live pages by v2. */
+export const LEGACY_LAST_UPDATED = 'December 15, 2026';
+export const LAST_UPDATED = 'December 17, 2026';
 
 /** Headline is plain text: the hero alternates gradient colour on every second word. */
 function heroSection(key: string, current: string, headlineHtml: string, intro: string): CmsPageSection {
@@ -55,6 +60,68 @@ function bodySection(key: string, html: string): CmsPageSection {
 }
 
 const contactBlock = `<p><strong>USA Estimating Solutions</strong><br>${LEGAL_ADDRESS}<br>Email: <a href="mailto:${EMAIL}">${EMAIL}</a><br>Phone: ${PHONE}</p>`;
+
+/** Carve-out wording required verbatim by the SMS provider (10DLC review) in both legal pages. */
+export const SMS_CARVE_OUT =
+  'No mobile information will be shared with third parties/affiliates for marketing/promotional purposes. All other categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.';
+
+const SMS_USES =
+  'project updates, estimates, proposals, payment reminders, appointments, and occasional promotional offers';
+
+/** `heading` is the full section title, e.g. "12. SMS / Text Messaging" (numbering is page-specific). */
+function privacySmsSectionHtml(heading: string): string {
+  return `<h2>${heading}</h2>
+<p>By providing a telephone number and submitting our contact form, you consent to receive text messages from USA Estimating Solutions about ${SMS_USES}. Message frequency may vary. Message and data rates may apply.</p>
+<ul>
+<li><strong>Consent is optional.</strong> The phone number field is optional. You do not need to agree to receive text messages to request a quote or use our services.</li>
+<li><strong>We do not share mobile information.</strong> ${SMS_CARVE_OUT}</li>
+<li><strong>Opting out.</strong> Reply <strong>STOP</strong> to any message to stop receiving texts. Reply <strong>HELP</strong> for assistance, or contact us using the details below. We keep a record of your consent and of any opt-out request.</li>
+</ul>
+<p>For full messaging terms, see the "SMS Messaging Terms" section of our <a href="${TERMS_AND_CONDITIONS_PATH}">Terms &amp; Conditions</a>.</p>`;
+}
+
+function termsSmsSectionHtml(heading: string): string {
+  return `<h2>${heading}</h2>
+<p>These terms apply to text messages sent by USA Estimating Solutions to people who provide a telephone number and submit our contact form.</p>
+<ul>
+<li><strong>Program description:</strong> USA Estimating Solutions sends text messages about ${SMS_USES}.</li>
+<li><strong>Consent is optional:</strong> the phone number field is optional, and agreeing to receive text messages is not a condition of requesting a quote or purchasing any service.</li>
+<li><strong>Message frequency:</strong> message frequency varies based on your project and requests.</li>
+<li><strong>Costs:</strong> message and data rates may apply, according to your mobile carrier plan.</li>
+<li><strong>Opt out:</strong> reply <strong>STOP</strong> to any message to unsubscribe. You will receive one final message confirming that you have been unsubscribed, and no further messages will be sent unless you opt in again.</li>
+<li><strong>Help:</strong> reply <strong>HELP</strong> to any message for assistance, or contact us at <a href="mailto:${EMAIL}">${EMAIL}</a> or ${PHONE}.</li>
+<li><strong>Carriers:</strong> mobile carriers are not liable for delayed or undelivered messages.</li>
+<li><strong>Privacy:</strong> we handle your mobile number as described in our <a href="${PRIVACY_POLICY_PATH}">Privacy Policy</a>. ${SMS_CARVE_OUT}</li>
+</ul>`;
+}
+
+/**
+ * Where each page's SMS section sits: right before "Contact Us", which moves down one number.
+ * `migrateLegalPagesContent` uses the same anchors to add the section to pages that already exist.
+ */
+export const LEGAL_SMS_SECTIONS: Record<
+  string,
+  { numberedHeading: string; html: (heading: string) => string; contactBefore: string; contactAfter: string }
+> = {
+  'privacy-policy': {
+    numberedHeading: '12. SMS / Text Messaging',
+    html: privacySmsSectionHtml,
+    contactBefore: '<h2>12. Contact Us</h2>',
+    contactAfter: '<h2>13. Contact Us</h2>',
+  },
+  'terms-and-conditions': {
+    numberedHeading: '16. SMS Messaging Terms',
+    html: termsSmsSectionHtml,
+    contactBefore: '<h2>16. Contact Us</h2>',
+    contactAfter: '<h2>17. Contact Us</h2>',
+  },
+};
+
+/** SMS section followed by the renumbered "Contact Us" heading it is inserted in front of. */
+export function smsBlock(slug: string): string {
+  const def = LEGAL_SMS_SECTIONS[slug];
+  return `${def.html(def.numberedHeading)}\n\n${def.contactAfter}`;
+}
 
 const PRIVACY_POLICY_HTML = `
 <p><em>Last updated: ${LAST_UPDATED}</em></p>
@@ -126,7 +193,7 @@ const PRIVACY_POLICY_HTML = `
 <h2>11. Changes to This Policy</h2>
 <p>We may update this Privacy Policy from time to time. When we do, we will change the "Last updated" date at the top of this page. Significant changes will be highlighted on our website.</p>
 
-<h2>12. Contact Us</h2>
+${smsBlock('privacy-policy')}
 <p>If you have questions about this Privacy Policy or how we handle your information, please contact us:</p>
 ${contactBlock}
 `.trim();
@@ -197,7 +264,7 @@ const TERMS_HTML = `
 <h2>15. Changes to These Terms</h2>
 <p>We may update these Terms from time to time. The updated version will be posted on this page with a new "Last updated" date. Terms in effect when you placed an order continue to apply to that order.</p>
 
-<h2>16. Contact Us</h2>
+${smsBlock('terms-and-conditions')}
 <p>If you have questions about these Terms, please contact us:</p>
 ${contactBlock}
 `.trim();

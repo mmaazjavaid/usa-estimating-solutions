@@ -14,16 +14,16 @@ const mainLinks = [
   { number: "05", label: "Prices", href: "/pricing" },
   { number: "06", label: "About", href: "/about" },
   { number: "07", label: "Blogs", href: "/blog" },
+  { number: "08", label: "Privacy Policy", href: PRIVACY_POLICY_PATH },
+  { number: "09", label: "Terms & Conditions", href: TERMS_AND_CONDITIONS_PATH },
 ]
+
+/** First column gets the extra link when the count is odd (9 links → 5 + 4). */
+const mainLinksSplit = Math.ceil(mainLinks.length / 2)
 
 const sideLinks = [
   { label: "Contact", href: "/contact" },
   { label: "Get a Quote", href: "/contact" },
-]
-
-const legalLinks = [
-  { label: "Privacy Policy", href: PRIVACY_POLICY_PATH },
-  { label: "Terms & Conditions", href: TERMS_AND_CONDITIONS_PATH },
 ]
 
 export async function Footer() {
@@ -62,7 +62,7 @@ export async function Footer() {
 
           {/* Main Links - Column 1 */}
           <div className="flex flex-col gap-4">
-            {mainLinks.slice(0, 3).map((link) => (
+            {mainLinks.slice(0, mainLinksSplit).map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
@@ -77,7 +77,7 @@ export async function Footer() {
 
           {/* Main Links - Column 2 */}
           <div className="flex flex-col gap-4">
-            {mainLinks.slice(3).map((link) => (
+            {mainLinks.slice(mainLinksSplit).map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
@@ -136,22 +136,10 @@ export async function Footer() {
 
       {/* Bottom Bar */}
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground italic">
-            All rights reserved.{" "}
-            <span className="not-italic font-medium text-foreground">KloudEdge Design Studio.</span>
+        <div className="mx-auto max-w-7xl px-6 py-4">
+          <p className="text-xs text-muted-foreground">
+            &copy; {new Date().getFullYear()} USA Estimating Solutions. All rights reserved.
           </p>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
-            {legalLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
         </div>
       </div>
     </footer>
